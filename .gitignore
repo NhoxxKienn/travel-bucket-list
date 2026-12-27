@@ -1,2 +1,4 @@
 travel-backup*.json
 .DS_Store
+__pycache__/
+base.json

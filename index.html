@@ -45,7 +45,7 @@ header{background:var(--sea);padding-top:26px}
 .act .main,.go{background:var(--been);border-color:var(--been);color:var(--on)}
 @media(max-width:640px){#card{position:relative;top:auto;right:auto;width:auto;margin:0 10px 6px;padding:16px;box-shadow:none;max-height:none}#card .x{right:4px;top:4px}}
 </style>
-<header><div class="in top"><h1>Travel bucket list</h1><div class="nums"><div><b id="nC">–</b><span>countries been</span></div><div><b id="nP">–</b><span>places been</span></div><div><b id="nU">–</b><span>of 29 Schengen</span></div></div></div></header>
+<header><div class="in top"><h1>Travel bucket list</h1><p id="dev" hidden style="margin:6px 0 0;font-size:15px">Draft copy. Changes reach the <a href="https://nhoxxkienn.github.io/travel-bucket-list/" target="_blank" rel="noopener" style="color:inherit">live page</a> once a week.</p><div class="nums"><div><b id="nC">–</b><span>countries been</span></div><div><b id="nP">–</b><span>places been</span></div><div><b id="nU">–</b><span>of 29 Schengen</span></div></div></div></header>
 <div id="wrap"><svg id="map" role="img" aria-label="World map of visited places, bucket-list places"><defs><clipPath id="cp"><rect width="1000" height="470"/></clipPath></defs><g id="land" clip-path="url(#cp)"></g><g id="pins"></g></svg><div id="card" hidden></div></div>
 <div style="background:var(--sea)"><div class="in views" id="views" aria-label="Map views"></div></div>
 <div class="in key" id="key" aria-label="Show or hide on the map"></div>
@@ -135,7 +135,7 @@ input[type=range]{height:46px;width:100%;margin:0;accent-color:var(--been)}
 #been button{border:0;background:none;padding:6px 0;margin-right:14px;text-align:left;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}#beenS :focus-visible{outline-color:currentColor}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 10px 8px 18px;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 24px);z-index:5}#msg[hidden],#card[hidden]{display:none}#msg button{min-height:44px;border:0;background:none;font-weight:700;text-decoration:underline;flex:none}</style>
 <section id="beenS"><div class="in sec"><h2>Already been</h2><div id="been"></div></div></section>
-<section class="in sec"><h2>Backup</h2><p class="small" style="margin-top:0">Your ticks, stars and added places are saved only in this browser. Save a backup to move them to another device.</p>
+<section class="in sec" id="bk"><h2>Backup</h2><p class="small" style="margin-top:0">Your ticks, stars and added places are saved only in this browser. Save a backup to move them to another device.</p>
 <div style="display:flex;flex-wrap:wrap;gap:12px"><button class="go ghost" id="bksave">Save a backup</button><button class="go ghost" id="bkload">Load a backup</button></div><input type="file" id="bkfile" accept=".json,application/json" aria-label="Backup file" hidden><p id="bkmsg" role="status"></p></section>
 <div id="msg" role="status" hidden><span></span><button>Undo</button></div>
 
@@ -554,7 +554,7 @@ $('rnd').onclick=()=>{const o=filt.filter(t=>t.i!==hit),t=(o.length?o:filt)[Math
 const tap=e=>{const b=e.target.closest('[data-id]');if(b)pick(by[b.dataset.id],true)};$('trips').onclick=tap;$('been').onclick=tap;$('regs').addEventListener('click',tap);
 
 draw();
-(async()=>{try{db=window.localDb||null;if(!db){$('mine').hidden=true;return}
+(async()=>{try{const dev=!!window.claude?.use;$('dev').hidden=!dev;$('bk').hidden=dev;db=dev?await window.claude.use('db'):window.localDb||null;if(!db){$('mine').hidden=true;return}
  db.collection('places').onSnapshot(q=>{const m={};q.docs.forEach(d=>m[d.id]=d.data());
   P.filter(p=>p.own&&!m[p.id]&&!busy[p.id]).forEach(detach);
   for(const id in m){const d=m[id];if(!by[id]&&!busy[id]&&typeof d.n==='string'&&Number.isFinite(d.la)&&Number.isFinite(d.lo)&&/^[A-Z]{2}$/.test(d.c)&&/^[\w-]+$/.test(id))attach({...d,id,n:d.n.slice(0,50),s:ST[d.s]?d.s:'want'})}
