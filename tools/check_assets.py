@@ -11,6 +11,14 @@ root = Path(args.root)
 page = (root / 'index.html').read_text(encoding='utf8')
 errors = []
 
+javascript_types = {
+    'application/ecmascript', 'application/javascript', 'application/x-ecmascript',
+    'application/x-javascript', 'text/ecmascript', 'text/javascript',
+    'text/javascript1.0', 'text/javascript1.1', 'text/javascript1.2',
+    'text/javascript1.3', 'text/javascript1.4', 'text/javascript1.5',
+    'text/jscript', 'text/livescript', 'text/x-ecmascript', 'text/x-javascript',
+}
+
 class PageAssets(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -21,12 +29,21 @@ class PageAssets(HTMLParser):
         self.event_handlers = False
 
     def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
+        attributes = {}
+        for name, value in attrs:
+            attributes.setdefault(name, value)
+        attrs = attributes
         if tag == 'style':
             self.inline_styles = True
         elif tag == 'script':
             if attrs.get('src'):
                 self.scripts.append(attrs['src'])
+                script_type = (attrs.get('type') or '').strip().lower()
+                if 'type' not in attrs and attrs.get('language'):
+                    script_type = 'text/' + attrs['language'].strip().lower()
+                if (any(name in attrs for name in ('async', 'defer', 'nomodule'))
+                        or (script_type and script_type.split(';', 1)[0].strip() not in javascript_types)):
+                    errors.append('script must be synchronous and classic: ' + attrs['src'])
             else:
                 self.inline_scripts = True
         elif tag == 'link' and 'stylesheet' in (attrs.get('rel') or '').lower().split():
@@ -57,7 +74,10 @@ def local_file(base, url):
     parts = urlsplit(url)
     if parts.scheme or parts.netloc or not parts.path:
         return None
-    return (base / unquote(parts.path.lstrip('/'))).resolve()
+    if parts.path.startswith('/'):
+        errors.append('origin-relative asset URL: ' + url)
+        return None
+    return (base / unquote(parts.path)).resolve()
 
 for ref in assets.scripts + assets.stylesheets:
     target = local_file(root, ref)
