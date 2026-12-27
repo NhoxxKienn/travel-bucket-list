@@ -2,6 +2,8 @@
 
 A travel bucket list on a zoomable world map. It is a static site with no build step.
 
+**Live site:** [travel-bucket-list](https://nhoxxkienn.github.io/travel-bucket-list/)
+
 The page structure is in `index.html`, place/trip data and map/interactions are in `app.js`, and presentation is in `style.css`. These files load directly in the browser.
 
 ## Run locally
