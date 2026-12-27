@@ -17,7 +17,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npx --yes prettier@3.10.3 --check "**/*.{js,css}"
+      - name: Check formatting
+        run: |
+          npx --yes prettier@3.10.3 --write "**/*.{js,css}"
+          git diff --exit-code
 
   validate:
     name: Assets, data and browser smoke test

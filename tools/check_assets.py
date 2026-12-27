@@ -72,8 +72,9 @@ assets.feed(page)
 for stylesheet in ('style.css', 'vendor/fonts.css'):
     if stylesheet not in assets.stylesheets:
         errors.append('missing stylesheet link: ' + stylesheet)
-if 'app.js' not in assets.scripts:
-    errors.append('missing application script: app.js')
+for script in ('js/data.js', 'js/app.js'):
+    if script not in assets.scripts:
+        errors.append('missing application script: ' + script)
 if assets.inline_styles:
     errors.append('inline styles remain in index.html')
 if assets.inline_scripts:
@@ -81,7 +82,11 @@ if assets.inline_scripts:
 if assets.event_handlers:
     errors.append('inline event handlers remain in index.html')
 
-expected_scripts = ['store.js', 'vendor/d3.min.js', 'map.js', 'highlights.js', 'photos.js', 'app.js']
+expected_scripts = [
+    'store.js', 'vendor/d3.min.js', 'map.js', 'highlights.js', 'photos.js',
+    'js/data.js', 'js/reference.js', 'js/model.js', 'js/map-view.js', 'js/trips.js',
+    'js/lists.js', 'js/app.js',
+]
 if assets.scripts != expected_scripts:
     errors.append('unexpected script order: ' + ', '.join(assets.scripts))
 
