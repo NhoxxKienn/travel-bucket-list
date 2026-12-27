@@ -1,11 +1,11 @@
-"""Write places ticked off in the draft copy into index.html.
+"""Write places ticked off in the draft copy into app.js.
 Usage: promote.py REPO PLACES_FILE   (one JSON object per line: {"id":..., "data":{...}})
 Only visited places are used. Stars and removed ticks are reported, never applied."""
 import json, re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from names import ids, lists
-f = Path(sys.argv[1])/'index.html'; s = f.read_text(encoding='utf8'); been, trips = lists(s)
+f = Path(sys.argv[1])/'app.js'; s = f.read_text(encoding='utf8'); been, trips = lists(s)
 inbeen = set(map(ids, been)); intrip = {ids(p) for t in trips for p in t.split(';')[8].split('+')}
 OV = re.compile(r"(// Visited places that also belong to a trip\n\[)(.*?)(\]\.forEach)")
 over = re.findall(r"'([^']+)'", OV.search(s)[2]); done = []; skip = []
