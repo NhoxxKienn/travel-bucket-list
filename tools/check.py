@@ -19,7 +19,7 @@ for w in ('Flights, paid', 'Hotel voucher', '"pot"'):
     if any(w in f.read_text(encoding='utf8') for f in R.glob('*.*') if f.suffix in ('.html', '.js', '.json', '.md')): bad.append('private trip data: ' + w)
 if bad: sys.exit('\n'.join(bad))
 from playwright.sync_api import sync_playwright
-sv = subprocess.Popen([sys.executable, '-m', 'http.server', '8123', '-d', str(R)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+sv = subprocess.Popen([sys.executable, '-m', 'http.server', '8123', '--bind', '127.0.0.1', '-d', str(R)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 try:
     with sync_playwright() as p:
         try: b = p.chromium.launch(args=['--no-sandbox'])
