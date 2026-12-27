@@ -16,7 +16,7 @@ if not bad: bad += ['duplicate place: ' + i for i, n in collections.Counter(map(
 for f in R.rglob('*'):
     if '.git' not in f.parts and re.search(r'backup.*\.json$', f.name): bad.append('private backup in repo: ' + f.name)
 for w in ('Flights, paid', 'Hotel voucher', '"pot"'):
-    if any(w in f.read_text(encoding='utf8') for f in R.glob('*.*') if f.suffix in ('.html', '.js', '.json', '.md')): bad.append('private trip data: ' + w)
+    if any(w in f.read_text(encoding='utf8') for f in [*R.glob('*.*'), *R.glob('js/*.*')] if f.suffix in ('.html', '.js', '.json', '.md')): bad.append('private trip data: ' + w)
 if bad: sys.exit('\n'.join(bad))
 from playwright.sync_api import sync_playwright
 sv = subprocess.Popen([sys.executable, '-m', 'http.server', '8123', '--bind', '127.0.0.1', '-d', str(R)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
@@ -30,6 +30,12 @@ try:
         g.goto('http://localhost:8123/'); g.wait_for_timeout(1500)
         if not g.locator('#been button').count(): err.append('visited list is empty')
         print(g.locator('#been button').count(), 'places visited,', len(trips), 'trips')
+        g.locator('#been button').first.click()
+        if g.locator('#card').get_attribute('hidden') is not None: err.append('place card did not open')
+        g.locator('#key button').nth(1).click(); g.locator('#kind button').nth(1).click()
+        g.locator('#rnd').click(); g.locator('#views button').nth(1).click()
+        g.wait_for_timeout(1000)
+        if not g.locator('#trips article').count(): err.append('no trips listed')
         g.screenshot(path='/tmp/page.png'); b.close()
 finally: sv.terminate()
 sys.exit('\n'.join(err) if err else print('OK'))

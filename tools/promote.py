@@ -1,14 +1,15 @@
-"""Write places ticked off in the draft copy into app.js.
+"""Write places ticked off in the draft copy into js/data.js and js/reference.js.
 Usage: promote.py REPO PLACES_FILE   (one JSON object per line: {"id":..., "data":{...}})
 Only visited places are used. Stars and removed ticks are reported, never applied."""
 import json, re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from names import ids, lists
-f = Path(sys.argv[1])/'app.js'; s = f.read_text(encoding='utf8'); been, trips = lists(s)
+root = Path(sys.argv[1]); f = root/'js'/'data.js'; s = f.read_text(encoding='utf8'); been, trips = lists(s)
+rf = root/'js'/'reference.js'; r = rf.read_text(encoding='utf8')
 inbeen = set(map(ids, been)); intrip = {ids(p) for t in trips for p in t.split(';')[8].split('+')}
-OV = re.compile(r"(// Visited places that also belong to a trip\n\[)(.*?)(\]\.forEach)")
-over = re.findall(r"'([^']+)'", OV.search(s)[2]); done = []; skip = []
+OV = re.compile(r"(// Visited places that also belong to a trip\n// prettier-ignore\nconst VISITED_IN_TRIPS=\[)(.*?)(\];)")
+over = re.findall(r"'([^']+)'", OV.search(r)[2]); done = []; skip = []
 for l in Path(sys.argv[2]).read_text(encoding='utf8').splitlines():
     if not l.strip(): continue
     d = json.loads(l); i, d = d['id'], d.get('data') or {}
@@ -26,7 +27,7 @@ for l in Path(sys.argv[2]).read_text(encoding='utf8').splitlines():
     if k in intrip: over.append(k)
     else: been.append(line); inbeen.add(k)
     done.append(f'{i} -> {k}')
-s = OV.sub(lambda m: m[1] + ','.join(f"'{x}'" for x in over) + m[3], s)
-s = re.sub(r'(const BEEN=`).*?(`;)', lambda m: m[1] + '\n'.join(been) + m[2], s, flags=re.S)
-f.write_text(s, encoding='utf8')
+r = OV.sub(lambda m: m[1] + ','.join(f"'{x}'" for x in over) + m[3], r)
+s = re.sub(r'(const BEEN\s*=\s*`).*?(`;)', lambda m: m[1] + '\n'.join(been) + m[2], s, flags=re.S)
+f.write_text(s, encoding='utf8'); rf.write_text(r, encoding='utf8')
 print('PROMOTED', *done or ['nothing'], sep='\n  '); print('NOT APPLIED', *skip or ['nothing'], sep='\n  ')

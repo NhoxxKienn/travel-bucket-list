@@ -8,23 +8,29 @@ from unittest.mock import patch
 from names import lists
 
 TOOLS = Path(__file__).resolve().parent
-SCRIPTS = ['store.js', 'vendor/d3.min.js', 'map.js', 'highlights.js', 'photos.js', 'app.js']
+SCRIPTS = [
+    'store.js', 'vendor/d3.min.js', 'map.js', 'highlights.js', 'photos.js',
+    'js/data.js', 'js/reference.js', 'js/model.js', 'js/map-view.js', 'js/trips.js',
+    'js/lists.js', 'js/app.js',
+]
 DATA = 'const BEEN=`Example|DE|1,2`;\nconst TRIPS=`Trip;want;Europe;1;2;3;4;why;Example|DE|1,2`;'
 
 
 class NamesTests(unittest.TestCase):
     def test_external_app_script_accepts_html_attribute_spacing(self):
         with tempfile.TemporaryDirectory() as directory:
-            Path(directory, 'app.js').write_text(DATA, encoding='utf8')
+            Path(directory, 'js').mkdir()
+            Path(directory, 'js', 'data.js').write_text(DATA, encoding='utf8')
             with patch.object(sys, 'argv', ['check.py', directory]):
-                self.assertEqual(lists('<script SRC = "app.js"></script>'), lists(DATA))
+                self.assertEqual(lists('<script SRC = "js/data.js"></script>'), lists(DATA))
 
     def test_script_in_comment_is_not_treated_as_an_asset(self):
         with tempfile.TemporaryDirectory() as directory:
-            Path(directory, 'app.js').write_text(DATA, encoding='utf8')
+            Path(directory, 'js').mkdir()
+            Path(directory, 'js', 'data.js').write_text(DATA, encoding='utf8')
             with patch.object(sys, 'argv', ['check.py', directory]):
                 with self.assertRaises(TypeError):
-                    lists('<!-- <script src="app.js"></script> -->')
+                    lists('<!-- <script src="js/data.js"></script> -->')
 
 
 class AssetChecksTests(unittest.TestCase):
