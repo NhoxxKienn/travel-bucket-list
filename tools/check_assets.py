@@ -27,8 +27,11 @@ class PageAssets(HTMLParser):
         self.inline_styles = False
         self.inline_scripts = False
         self.event_handlers = False
+        self.template_depth = 0
 
     def handle_starttag(self, tag, attrs):
+        if tag == 'template':
+            self.template_depth += 1
         attributes = {}
         for name, value in attrs:
             attributes.setdefault(name, value)
@@ -37,26 +40,38 @@ class PageAssets(HTMLParser):
             self.inline_styles = True
         elif tag == 'script':
             if attrs.get('src'):
-                self.scripts.append(attrs['src'])
-                script_type = (attrs.get('type') or '').strip().lower()
-                if 'type' not in attrs and attrs.get('language'):
-                    script_type = 'text/' + attrs['language'].strip().lower()
-                if (any(name in attrs for name in ('async', 'defer', 'nomodule'))
-                        or (script_type and script_type.split(';', 1)[0].strip() not in javascript_types)):
-                    errors.append('script must be synchronous and classic: ' + attrs['src'])
+                if not self.template_depth:
+                    self.scripts.append(attrs['src'])
+                    script_type = (attrs.get('type') or '').strip().lower()
+                    if 'type' not in attrs and attrs.get('language'):
+                        script_type = 'text/' + attrs['language'].strip().lower()
+                    if (any(name in attrs for name in ('async', 'defer', 'nomodule'))
+                            or (script_type and script_type not in javascript_types)):
+                        errors.append('script must be synchronous and classic: ' + attrs['src'])
             else:
                 self.inline_scripts = True
         elif tag == 'link' and 'stylesheet' in (attrs.get('rel') or '').lower().split():
-            if attrs.get('href'):
+            if attrs.get('href') and not self.template_depth:
                 self.stylesheets.append(attrs['href'])
         if any(name.startswith('on') for name in attrs):
             self.event_handlers = True
 
+    def handle_endtag(self, tag):
+        if tag == 'template' and self.template_depth:
+            self.template_depth -= 1
+
+    def handle_startendtag(self, tag, attrs):
+        if tag == 'template':
+            self.handle_starttag(tag, attrs)
+        else:
+            super().handle_startendtag(tag, attrs)
+
 assets = PageAssets()
 assets.feed(page)
 
-if 'style.css' not in assets.stylesheets:
-    errors.append('missing stylesheet link: style.css')
+for stylesheet in ('style.css', 'vendor/fonts.css'):
+    if stylesheet not in assets.stylesheets:
+        errors.append('missing stylesheet link: ' + stylesheet)
 if 'app.js' not in assets.scripts:
     errors.append('missing application script: app.js')
 if assets.inline_styles:
@@ -89,10 +104,14 @@ for ref in assets.stylesheets:
     if not stylesheet or not stylesheet.is_file():
         continue
     css = stylesheet.read_text(encoding='utf8')
-    for url in re.findall(r'url\(\s*([\'"]?)(.*?)\1\s*\)', css, re.I):
-        target = local_file(stylesheet.parent, url[1].strip())
+    pattern = r'''/\*[\s\S]*?(?:\*/|$)|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|(?<![\w-])url\(\s*(?:"(?P<double>(?:\\[\s\S]|[^"\\])*)"|'(?P<single>(?:\\[\s\S]|[^'\\])*)'|(?P<bare>[^'")]*?))\s*\)'''
+    for match in re.finditer(pattern, css, re.I):
+        url = next((value for value in match.group('double', 'single', 'bare') if value is not None), None)
+        if url is None:
+            continue
+        target = local_file(stylesheet.parent, url.strip())
         if target and not target.is_file():
-            errors.append(f'missing stylesheet asset: {url[1]} (from {ref})')
+            errors.append(f'missing stylesheet asset: {url} (from {ref})')
 
 if errors:
     sys.exit('\n'.join(errors))
