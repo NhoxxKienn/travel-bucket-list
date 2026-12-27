@@ -1,0 +1,7 @@
+# Vendored or generated data
+vendor/
+map.js
+photos.js
+highlights.js
+cities.json
+p/
