@@ -45,7 +45,7 @@ const mtxt = s =>
         .map(m => MN[m - 1].slice(0, 3))
         .join('–')
     )
-    .join(', ');
+    .join(' and ');
 const R = TRIPS.split('\n').map((l, i) => {
   const [n, s, r, k, lo, hi, m, w, pl] = l.split(';'),
     t = { i, n, s, r, k: +k, lo: +lo, hi: +hi, m: mset(m), mt: mtxt(m), w };
@@ -74,7 +74,9 @@ let tab = 'break',
   last = null,
   T = d3.zoomIdentity,
   filt = R;
-const money = t => `€${t.lo}–${t.hi}`,
+const eur = n => '€' + Math.round(n).toLocaleString('en-US'),
+  rng = (a, b) => (a === b ? eur(a) : eur(a) + '–' + Math.round(b).toLocaleString('en-US'));
+const money = t => rng(t.lo, t.hi),
   nights = t => (t.k ? `${t.k} night${t.k > 1 ? 's' : ''}` : 'Day trip');
 
 // Saving: one small document per changed place
@@ -114,13 +116,20 @@ const send = (p, gone) => {
   });
   return r;
 };
+// On the public page, tell a visitor once that changes stay with them
+let savedNoteShown = false;
+const savedNote = () => {
+  if (savedNoteShown || window.claude?.use) return '';
+  savedNoteShown = true;
+  return '. Saved in this browser, only for you.';
+};
 const change = async (p, o, msg) => {
   const old = { s: p.s, f: p.f };
   Object.assign(p, o);
   draw();
   if (msg) {
     last = () => change(p, old);
-    say(msg, true);
+    say(msg + savedNote(), true);
   }
   if (!(await send(p))) {
     Object.assign(p, old);

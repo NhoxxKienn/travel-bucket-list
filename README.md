@@ -39,7 +39,7 @@ Settings → Pages → Deploy from a branch → `main`, `/ (root)`.
 
 ## Where changes are saved
 
-Ticks, stars, added places and trips are saved in your browser only (`store.js`). Use **Save a backup** and **Load a backup** at the bottom of the page to move them between devices.
+Ticks, stars, added places and trips are saved in your browser only (`store.js`). The page tells a visitor this once, at the first change. Use **Save a backup** and **Load a backup** under **Make it your own** at the bottom of the page to move them between devices.
 A backup can contain private trip costs. `.gitignore` skips `travel-backup*.json`; do not commit one.
 
 ## Draft and release

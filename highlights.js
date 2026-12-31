@@ -16,7 +16,7 @@ window.HL={
 "Berlin":["Museum Island", "Brandenburg Gate", "Berlin Wall Memorial"],
 "Kassel":["Hercules monument", "Summer water displays", "Grimmwelt museum"],
 "Munich":["Marienplatz", "Residenz palace", "English Garden"],
-"Köln":["Gothic cathedral", "Twelve Romanesque churches", "Rhine promenade"],
+"Cologne":["Gothic cathedral", "Twelve Romanesque churches", "Rhine promenade"],
 "Bonn":["Beethoven's birthplace", "House of History", "Minster cloister"],
 "Koblenz":["Deutsches Eck river meeting", "Ehrenbreitstein Fortress", "Cable car over the Rhine"],
 "Rhine Gorge":["Loreley rock", "Castles at Bacharach and Kaub", "Marksburg"],

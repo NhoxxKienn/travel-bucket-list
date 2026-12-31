@@ -21,18 +21,6 @@ const VIEWS = {
   Oceania: [-8, 108, -48, 179.9]
 };
 
-// Places that "Start my top 10" stars
-const EIGHT = [
-  'petra-jo',
-  'kyoto-jp',
-  'samarkand-uz',
-  'machu-picchu-pe',
-  'angkor-kh',
-  'istanbul-tr',
-  'luxor-eg',
-  'fez-ma'
-];
-
 // Schengen countries, and the other European countries tracked beside them
 const SCH =
     'AT BE BG HR CZ DK EE FI FR DE GR HU IS IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE CH'.split(
@@ -64,4 +52,4 @@ const REG = [
     'Germany',
     'Day trips from Frankfurt'
   ],
-  HEAD = { Asia: 'Dream trips', Europe: 'Europe breaks', 'Day trips from Frankfurt': 'Day trips' };
+  HEAD = { Asia: 'Dream trips', Europe: 'Europe breaks' };

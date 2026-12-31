@@ -2,14 +2,7 @@ $('ten').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
   const p = by[b.dataset.id];
-  if (b.dataset.eight) {
-    EIGHT.forEach((id, i) => {
-      by[id].f = i + 1;
-    });
-    draw();
-    EIGHT.forEach(id => send(by[id]));
-    say('Eight places added. Reorder them as you like.');
-  } else if (b.dataset.up) {
+  if (b.dataset.up) {
     const l = stars(),
       i = l.indexOf(p),
       q = l[i - 1];
@@ -23,9 +16,10 @@ $('ten').onclick = e => {
 };
 const ten = () => {
   const l = stars();
-  $('ten').innerHTML = l.length
-    ? `<ol>${l.map((p, i) => `<li><b>${i + 1}</b><button class="nm${p.s === 'been' ? ' seen' : ''}" data-id="${p.id}">${esc(p.n)}<span>${esc(CN[p.c] || '')}${p.t ? `, ${nights(p.t).toLowerCase()}, ${money(p.t)}` : ''}</span></button><button class="ic" data-up="1" data-id="${p.id}" aria-label="Move ${esc(p.n)} up"${i ? '' : ' disabled'}>↑</button><button class="ic" data-off="1" data-id="${p.id}" aria-label="Take ${esc(p.n)} out">×</button></li>`).join('')}</ol>`
-    : '<p>Tap any place and choose “Add to top 10”. Or start with Petra, Kyoto, Samarkand, Machu Picchu, Angkor, Istanbul, Luxor and Fez, then swap out the ones that matter less.</p><button class="st8" data-eight="1">Start with these eight</button>';
+  $('top').hidden = $('nav-top').hidden = $('tn-label').hidden = !l.length;
+  if (!l.length) $('tn').checked = false;
+  $('ten').innerHTML =
+    `<ol>${l.map((p, i) => `<li><b>${i + 1}</b><button class="nm${p.s === 'been' ? ' seen' : ''}" data-id="${p.id}">${esc(p.n)}<span>${esc(CN[p.c] || '')}${p.t ? `, ${nights(p.t).toLowerCase()}, ${money(p.t)}` : ''}</span></button><button class="ic" data-up="1" data-id="${p.id}" aria-label="Move ${esc(p.n)} up"${i ? '' : ' disabled'}>↑</button><button class="ic" data-off="1" data-id="${p.id}" aria-label="Take ${esc(p.n)} out">×</button></li>`).join('')}</ol>`;
 };
 
 // Trips and budget, kept only in this browser, never in the published files. Money is in euros for everyone on the trip.
@@ -40,8 +34,6 @@ const LIVE = ['booked', 'planned', 'draft'],
     done: 'Done',
     dropped: 'Dropped'
   };
-const eur = n => '€' + Math.round(n).toLocaleString('en-US'),
-  rng = (a, b) => (a === b ? eur(a) : eur(a) + '–' + Math.round(b).toLocaleString('en-US'));
 const amt = t =>
   Number.isFinite(t.cost) ? [t.cost, t.cost] : Number.isFinite(t.lo) ? [t.lo, t.hi ?? t.lo] : null;
 const dt = s => {
@@ -201,25 +193,27 @@ const goal = cs => {
     left = GO.filter(t => t.c.some(c => !cs.includes(c))),
     sum = f => left.reduce((a, t) => a + t[f], 0),
     ny = OTH.filter(c => cs.includes(c)).length;
-  $('gp').textContent = y === 29 ? 'All 29 done.' : `${y} of 29 done, ${29 - y} to go.`;
+  const zone =
+      'Schengen is the part of Europe you can cross without passport checks at most borders. ',
+    progress = y === 29 ? 'All 29 visited.' : `${y} of 29 visited, ${29 - y} to go.`;
+  $('gp').textContent = zone + progress;
   $('gb').style.width = (y / 29) * 100 + '%';
   const pc = planC(),
     np = SCH.filter(c => pc.has(c) && !cs.includes(c)).length;
   if (np)
-    $('gp').textContent =
-      `${y} of 29 done, ${29 - y} to go. Your planned trips (dashed) bring you to ${y + np}.`;
+    $('gp').textContent = `${zone}${progress} Planned trips (dashed) bring that to ${y + np}.`;
   const chip = c =>
-      `<button data-c="${c}" class="${cs.includes(c) ? 'y' : pc.has(c) ? 'pl8' : ''}" aria-label="${esc(CN[c])}, ${cs.includes(c) ? 'been' : pc.has(c) ? 'planned' : 'not yet'}">${esc(CN[c])}</button>`,
+      `<button data-c="${c}" class="${cs.includes(c) ? 'y' : pc.has(c) ? 'pl8' : ''}" aria-label="${esc(CN[c])}, ${cs.includes(c) ? 'visited' : pc.has(c) ? 'planned' : 'not visited yet'}">${esc(CN[c])}</button>`,
     ab = (a, b) => CN[a].localeCompare(CN[b]);
   $('sc').innerHTML = [...SCH].sort(ab).map(chip).join('');
   $('oc').innerHTML = [...OTH].sort(ab).map(chip).join('');
-  $('oh').textContent = `Then the rest of Europe: ${ny} of ${OTH.length}`;
+  $('oh').textContent = `The rest of Europe: ${ny} of ${OTH.length} visited`;
   $('rh').textContent = left.length
-    ? `${left.length} trip${left.length > 1 ? 's' : ''} finish the set: ${sum('k')} nights, about €${sum('lo')}–${sum('hi')}`
+    ? `${left.length} trip${left.length > 1 ? 's' : ''} would cover the other ${29 - y}: ${sum('k')} nights, about ${rng(sum('lo'), sum('hi'))}`
     : 'Every trip done';
   $('rt').innerHTML = GO.map((t, i) => {
     const n = t.c.filter(c => !cs.includes(c)).length;
-    return `<li><button data-i="${i}" class="${n ? '' : 'ok'}"><b>${n ? '+' + n : '✓'}</b><span><strong>${esc(t.n)}</strong><span>${nights(t)}, ${money(t)}</span></span></button></li>`;
+    return `<li><button data-i="${i}" class="${n ? '' : 'ok'}"><b>${n ? '+' + n : '✓'}</b><span><strong>${esc(t.n)}</strong><span>${n ? `${n} new ${n > 1 ? 'countries' : 'country'}, ` : ''}${nights(t)}, ${money(t)}</span></span></button></li>`;
   }).join('');
 };
 $('rt').onclick = e => {
