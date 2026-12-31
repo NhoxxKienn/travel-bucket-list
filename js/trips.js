@@ -10,9 +10,14 @@ $('ten').onclick = e => {
       const a = p.f;
       change(p, { f: q.f });
       change(q, { f: a });
+      const note = savedNote();
+      if (note) say(`${p.n} moved up${note}`);
     }
   } else if (b.dataset.off) change(p, { f: 0 }, `${p.n} left your top 10`);
-  else pick(p, true);
+  else {
+    remember(b);
+    pick(p, true);
+  }
 };
 const ten = () => {
   const l = stars();
@@ -134,6 +139,7 @@ const putTrip = async t => {
     TR[i] = old;
     mine();
     draw();
+    savedNoteShown = false;
     say('Couldn’t save that. Try again.');
   }
 };
@@ -145,7 +151,10 @@ $('tl').onclick = e => {
   const ps = (t.places || []).map(i => by[i]).filter(Boolean);
   if (b.dataset.t) {
     if (ps.length > 1) see(ps);
-    else if (ps[0]) pick(ps[0], true);
+    else if (ps[0]) {
+      remember(b);
+      pick(ps[0], true);
+    }
     return;
   }
   const nw = ps.filter(p => p.s !== 'been');
@@ -155,7 +164,8 @@ $('tl').onclick = e => {
     putTrip(t);
     nw.forEach(p => change(p, { s: 'want' }));
   };
-  say(`${t.n} done` + (nw.length ? `, ${nw.map(p => p.n).join(' and ')} ticked off` : ''), true);
+  const ticked = nw.length ? `, ${nw.map(p => p.n).join(' and ')} ticked off` : '';
+  say(`${t.n} done${ticked}${savedNote()}`, true);
 };
 $('tl').addEventListener('change', e => {
   const t = TR.find(x => x.id === e.target.dataset.c8);
@@ -166,7 +176,7 @@ $('tl').addEventListener('change', e => {
   else delete n.cost;
   e.target.blur();
   putTrip(n);
-  say(v === '' ? 'Cost removed' : `${t.n}: ${eur(+v)} saved`);
+  say((v === '' ? 'Cost removed' : `${t.n}: ${eur(+v)} saved`) + savedNote());
 });
 
 // Europe goal

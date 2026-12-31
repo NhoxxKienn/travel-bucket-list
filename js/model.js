@@ -88,6 +88,13 @@ const say = (m, undo) => {
   clearTimeout(tm);
   tm = setTimeout(() => ($('msg').hidden = true), 6000);
 };
+// On the public page, tell a visitor once that changes stay with them
+let savedNoteShown = false;
+const savedNote = () => {
+  if (savedNoteShown || window.claude?.use) return '';
+  savedNoteShown = true;
+  return '. Saved in this browser, only for you.';
+};
 let line = Promise.resolve();
 const busy = {};
 const send = (p, gone) => {
@@ -105,6 +112,7 @@ const send = (p, gone) => {
     .then(
       () => true,
       () => {
+        savedNoteShown = false; // nothing was saved, so explain at the next change
         say('Couldn’t save that. This browser may be blocking storage or be full.');
         return false;
       }
@@ -115,13 +123,6 @@ const send = (p, gone) => {
     busy[p.id]--;
   });
   return r;
-};
-// On the public page, tell a visitor once that changes stay with them
-let savedNoteShown = false;
-const savedNote = () => {
-  if (savedNoteShown || window.claude?.use) return '';
-  savedNoteShown = true;
-  return '. Saved in this browser, only for you.';
 };
 const change = async (p, o, msg) => {
   const old = { s: p.s, f: p.f };
@@ -184,7 +185,7 @@ const create = async s => {
   sel = p;
   draw();
   last = () => drop(p);
-  say(`${n} added`, true);
+  say(`${n} added${savedNote()}`, true);
   if (!(await send(p))) {
     detach(p);
     draw();
@@ -199,7 +200,7 @@ const drop = async p => {
     draw();
     send(q);
   };
-  say(`${p.n} removed`, true);
+  say(`${p.n} removed${savedNote()}`, true);
   if (!(await send(p, true))) {
     attach(d);
     draw();
