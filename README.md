@@ -43,6 +43,8 @@ Ticks, stars, added places and trips are saved in your browser only (`store.js`)
 A backup can contain private trip costs. `.gitignore` skips `travel-backup*.json`; do not commit one.
 Cologne keeps its original `koln-de` place ID so older saved changes and trip references still work; both place searches also recognize Köln.
 
+After opening a place from a list, **Back to the list** restores focus and the previous scroll position, adjusting it only when needed to keep the control visible below the navigation. If the control is no longer available, focus returns to its section.
+
 ## Draft and release
 
 `main` is the source of truth. Changes are tried out in a draft copy (a Claude artifact) and merged here once a week. `tools/promote.py` writes places ticked off in the draft into `js/data.js` and `js/reference.js`, and `tools/check.py` must pass before every push.
