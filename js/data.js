@@ -117,7 +117,7 @@ Dresden|DE|51.05,13.74
 Berlin|DE|52.52,13.4|u
 Kassel|DE|51.31,9.49|u
 Munich|DE|48.14,11.58
-Cologne|DE|50.94,6.96|u
+Köln|DE|50.94,6.96|u
 Bonn|DE|50.73,7.1
 Koblenz|DE|50.36,7.59|u
 Rhine Gorge|DE|50.06,7.77|u

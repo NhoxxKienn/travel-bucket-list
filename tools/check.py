@@ -1,4 +1,4 @@
-import re, sys, subprocess, time, collections
+import re, sys, subprocess, time, collections, json
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from names import ids, lists
@@ -36,6 +36,46 @@ try:
         g.locator('#rnd').click(); g.locator('#views button').nth(1).click()
         g.wait_for_timeout(1000)
         if not g.locator('#trips article').count(): err.append('no trips listed')
-        g.screenshot(path='/tmp/page.png'); b.close()
+        g.screenshot(path='/tmp/page.png')
+
+        # Import an older backup and exercise both the place and trip references.
+        backup = {
+            'places': {'koln-de': {'s': 'want', 'f': 1}},
+            'trips': {'test-trip': {'n': 'Test trip', 'st': 'planned', 'places': ['koln-de']}},
+        }
+        g.on('dialog', lambda dialog: dialog.accept())
+        g.locator('#bkfile').set_input_files({
+            'name': 'test.json',
+            'mimeType': 'application/json',
+            'buffer': json.dumps(backup).encode(),
+        })
+        g.wait_for_function(
+            "() => by['koln-de'].s === 'want' && by['koln-de'].f === 1 && "
+            "TR?.some(t => t.id === 'test-trip')"
+        )
+        assert g.evaluate("by['koln-de'].n") == 'Cologne'
+        g.locator('#tl [data-t="test-trip"]').click()
+        assert g.locator('#card h3').inner_text() == 'Cologne'
+        g.locator('#tl [data-d="test-trip"]').click()
+        g.wait_for_function(
+            "() => JSON.parse(localStorage.getItem('travel-bucket-list'))"
+            ".places['koln-de'].s === 'been'"
+        )
+        g.reload()
+        g.wait_for_function(
+            "() => by['koln-de'].s === 'been' && by['koln-de'].f === 1 && "
+            "TR?.some(t => t.id === 'test-trip' && t.st === 'done')"
+        )
+        for query in ('Köln', 'Koln', 'Cologne', 'ko'):
+            g.locator('#add-place').click()
+            g.locator('#cq').fill(query)
+            g.wait_for_function("() => cities !== null")
+            suggestion = g.locator('#sug button').filter(has_text='Cologne')
+            assert suggestion.count() == 1, f'{query}: expected one existing Cologne suggestion'
+            assert 'on your map' in suggestion.inner_text()
+            suggestion.click()
+            assert g.locator('#card h3').inner_text() == 'Cologne'
+            assert g.locator('#card [data-a="del"]').count() == 0
+        b.close()
 finally: sv.terminate()
 sys.exit('\n'.join(err) if err else print('OK'))

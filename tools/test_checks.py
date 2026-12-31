@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from names import lists
+from names import ids, lists
 
 TOOLS = Path(__file__).resolve().parent
 SCRIPTS = [
@@ -17,6 +17,11 @@ DATA = 'const BEEN=`Example|DE|1,2`;\nconst TRIPS=`Trip;want;Europe;1;2;3;4;why;
 
 
 class NamesTests(unittest.TestCase):
+    def test_cologne_seed_keeps_its_original_id(self):
+        source = (TOOLS.parent / 'js' / 'data.js').read_text(encoding='utf8')
+        been, _ = lists(source)
+        self.assertIn('koln-de', {ids(place) for place in been})
+
     def test_external_app_script_accepts_html_attribute_spacing(self):
         with tempfile.TemporaryDirectory() as directory:
             Path(directory, 'js').mkdir()
