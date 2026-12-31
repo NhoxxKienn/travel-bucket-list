@@ -201,15 +201,24 @@ const goBack = () => {
   const { top, section, selector, index } = returnTo;
   pick(null);
   const matches = section.querySelectorAll(selector);
-  const target = matches[index] || matches[0];
+  let target = matches[index] || matches[0];
   target?.focus({ preventScroll: true });
-  if (!target || document.activeElement !== target) {
-    // The control is gone or folded away; an emptied top 10 is hidden altogether
+  if (!target || document.activeElement !== target || !target.getClientRects().length) {
     const fallback = section.hidden ? $('find') : section;
-    fallback.tabIndex = -1;
-    fallback.focus({ preventScroll: true });
+    target = fallback.querySelector('h2') || fallback;
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
   }
-  scrollTo({ top, behavior: calm ? 'auto' : 'smooth' });
+  const rect = target.getBoundingClientRect();
+  const navHeight = document.querySelector('.jump').getBoundingClientRect().height;
+  const targetTop = rect.top + scrollY;
+  const targetBottom = rect.bottom + scrollY;
+  // Leave room for the focus outline as well as the control itself.
+  const focusMargin = 5;
+  const highestScroll = targetTop - navHeight - focusMargin;
+  const lowestScroll = targetBottom - innerHeight + focusMargin;
+  const destination = Math.min(Math.max(top, lowestScroll), highestScroll);
+  scrollTo({ top: destination, behavior: calm ? 'auto' : 'smooth' });
 };
 const card = () => {
   const c = $('card');

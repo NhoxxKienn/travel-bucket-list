@@ -19,6 +19,130 @@ for w in ('Flights, paid', 'Hotel voucher', '"pot"'):
     if any(w in f.read_text(encoding='utf8') for f in [*R.glob('*.*'), *R.glob('js/*.*')] if f.suffix in ('.html', '.js', '.json', '.md')): bad.append('private trip data: ' + w)
 if bad: sys.exit('\n'.join(bad))
 from playwright.sync_api import sync_playwright
+
+
+def assert_return(page, expected_selector, original_top, preserve=False):
+    page.locator('#card [data-a="back"]').click()
+    page.wait_for_function(
+        """selector => {
+          const target = document.querySelector(selector);
+          const rect = target.getBoundingClientRect();
+          const nav = document.querySelector('.jump').getBoundingClientRect();
+          return document.activeElement === target &&
+              rect.top >= nav.bottom + 4 && rect.bottom <= innerHeight - 4;
+        }""",
+        arg=expected_selector,
+    )
+    if preserve:
+        assert abs(page.evaluate('scrollY') - original_top) <= 1
+
+
+def test_list_return(browser):
+    page = browser.new_page(
+        viewport={'width': 390, 'height': 844},
+        reduced_motion='reduce',
+    )
+    page.goto('http://localhost:8123/')
+    page.locator('#q').fill('Cologne')
+    source = page.locator('#regs [data-id="koln-de"]')
+    source.wait_for(state='visible')
+    selector = '#regs [data-id="koln-de"]'
+
+    def open_source():
+        source.evaluate(
+            """element => window.scrollTo({
+              top: element.getBoundingClientRect().top + scrollY - 250,
+              behavior: 'instant'
+            })"""
+        )
+        source.click()
+        return page.evaluate('returnTo.top')
+
+    # Unchanged layout keeps the exact original position, even on repeated visits.
+    for _ in range(2):
+        original_top = open_source()
+        assert_return(page, selector, original_top, preserve=True)
+
+    # Grow and shrink content above the source while the map card is open.
+    for shift in ('down', 'up'):
+        page.evaluate(
+            """shift => {
+              const spacer = document.createElement('div');
+              spacer.id = 'test-spacer';
+              spacer.style.height = shift === 'up' ? '1200px' : '0px';
+              document.querySelector('#regs').before(spacer);
+            }""",
+            shift,
+        )
+        original_top = open_source()
+        page.evaluate(
+            """shift => {
+              document.querySelector('#test-spacer').style.height =
+                  shift === 'down' ? '1200px' : '0px';
+            }""",
+            shift,
+        )
+        assert_return(page, selector, original_top)
+        actual = page.evaluate('scrollY')
+        expected = page.evaluate(
+            """({selector, top}) => {
+              const rect = document.querySelector(selector).getBoundingClientRect();
+              const navHeight = document.querySelector('.jump').offsetHeight;
+              const targetTop = rect.top + scrollY;
+              const targetBottom = rect.bottom + scrollY;
+              return Math.min(Math.max(top, targetBottom - innerHeight + 5),
+                  targetTop - navHeight - 5);
+            }""",
+            {'selector': selector, 'top': original_top},
+        )
+        assert abs(actual - expected) <= 1, f'{shift}: expected minimal scroll'
+        assert abs(actual - original_top) > 100, f'{shift}: no effective shift'
+        page.locator('#test-spacer').evaluate('(element) => element.remove()')
+
+    # A real status change redraws lists and may move the source.
+    original_top = open_source()
+    page.locator('#card [data-a="want"]').click()
+    assert_return(page, selector, original_top)
+    original_top = open_source()
+    page.locator('#card [data-a="been"]').click()
+    assert_return(page, selector, original_top)
+
+    # A source removed by a list redraw falls back to a visible section heading.
+    original_top = open_source()
+    page.locator('#q').evaluate(
+        """input => {
+          input.value = 'no-such-place';
+          input.dispatchEvent(new Event('input', {bubbles: true}));
+        }"""
+    )
+    assert_return(page, '#world h2', original_top)
+
+    # A source hidden inside a folded region also returns focus to the heading.
+    page.locator('#q').fill('Cologne')
+    original_top = open_source()
+    page.locator(selector).evaluate(
+        "element => { element.closest('details').open = false; }"
+    )
+    assert_return(page, '#world h2', original_top)
+
+    # Opening another list control replaces the previous return destination.
+    page.locator('#q').fill('')
+    page.locator('#been button').first.click()
+    visited_selector = page.evaluate(
+        """() => `#been [data-id="${returnTo.selector.match(/"([^"]+)"/)[1]}"]`"""
+    )
+    original_top = page.evaluate('returnTo.top')
+    assert_return(page, visited_selector, original_top, preserve=True)
+
+    # Search for an existing place from Add a place and return to that button.
+    page.locator('#add-place').click()
+    original_top = page.evaluate('returnTo.top')
+    page.locator('#cq').fill('Cologne')
+    page.locator('#sug button').filter(has_text='Cologne').click()
+    assert_return(page, '#add-place', original_top, preserve=True)
+    page.close()
+
+
 sv = subprocess.Popen([sys.executable, '-m', 'http.server', '8123', '--bind', '127.0.0.1', '-d', str(R)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 try:
     with sync_playwright() as p:
@@ -36,7 +160,7 @@ try:
         g.locator('#rnd').click(); g.locator('#views button').nth(1).click()
         g.wait_for_timeout(1000)
         if not g.locator('#trips article').count(): err.append('no trips listed')
-        g.screenshot(path='/tmp/page.png')
+        test_list_return(b)
 
         # Import an older backup and exercise both the place and trip references.
         backup = {
