@@ -113,7 +113,11 @@ const listAll = () => {
   let any = false;
   $('regs').innerHTML = REG.map(r => {
     const a = P.filter(p => sec(p) === r),
-      l = q ? a.filter(p => fold(p.n + ' ' + CN[p.c]).includes(q)) : a;
+      l = q
+        ? a.filter(
+            p => fold(p.n + ' ' + CN[p.c]).includes(q) || (p.id === 'koln-de' && 'koln'.includes(q))
+          )
+        : a;
     if (!l.length) return '';
     any = true;
     const g = {};

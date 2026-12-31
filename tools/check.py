@@ -66,6 +66,12 @@ try:
             "() => by['koln-de'].s === 'been' && by['koln-de'].f === 1 && "
             "TR?.some(t => t.id === 'test-trip' && t.st === 'done')"
         )
+        for query in ('Köln', 'Koln', 'Cologne', 'kö'):
+            g.locator('#q').fill(query)
+            place = g.locator('#regs [data-id="koln-de"]')
+            assert place.count() == 1, f'{query}: expected Cologne in All places'
+            assert place.inner_text() == 'Cologne'
+        g.locator('#q').fill('')
         for query in ('Köln', 'Koln', 'Cologne', 'ko'):
             g.locator('#add-place').click()
             g.locator('#cq').fill(query)
