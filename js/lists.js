@@ -7,6 +7,22 @@ const F = ['len', 'reg', 'mon', 'bud', 'une', 'tn', 'nw'],
   BOX = ['une', 'tn', 'nw'];
 const pill = p =>
   `<button data-id="${p.id}" class="${p.s === 'been' ? 'done' : ''}"><i class="i-${group(p)}${p.f ? ' s' : ''}"></i>${esc(p.n)}</button>`;
+// Folded filters still show how many are in use, and all can be cleared at once
+const showFilterState = () => {
+  const folded =
+    ['len', 'reg'].filter(id => $(id).value).length + BOX.filter(id => $(id).checked).length;
+  $('more-filters-label').textContent = folded ? `More filters (${folded} on)` : 'More filters';
+  $('clear').hidden = !folded && !$('mon').value && $('bud').value === $('bud').max;
+};
+const clearFilters = () => {
+  for (const id of ['len', 'reg', 'mon']) $(id).value = '';
+  for (const id of BOX) $(id).checked = false;
+  $('bud').value = $('bud').max;
+  hit = -1;
+  draw();
+  $('mon').focus();
+};
+$('clear').onclick = clearFilters;
 const draw = () => {
   const b = P.filter(p => p.s === 'been'),
     cs = [...new Set(b.map(p => p.c))],
@@ -14,11 +30,12 @@ const draw = () => {
   $('nC').textContent = cs.length;
   $('nP').textContent = b.length;
   goal(cs);
-  $('nU').textContent = SCH.filter(c => cs.includes(c)).length;
+  $('nU').textContent = SCH.filter(c => cs.includes(c)).length + '/' + SCH.length;
+  $('nav-mine').hidden = $('mine').hidden || !TR;
   [...land.children].forEach(e =>
     e.setAttribute('class', cs.includes(e.dataset.c) ? 'been' : ws.has(e.dataset.c) ? 'want' : '')
   );
-  $('key').innerHTML = [['been', 'Been there'], ...Object.entries(KIND)]
+  $('key').innerHTML = [['been', 'Visited'], ...Object.entries(KIND)]
     .map(
       ([s, n]) =>
         `<button data-s="${s}" aria-pressed="${!!show[s]}"><i class="i-${s}"></i>${n} ${P.filter(p => group(p) === s).length}</button>`
@@ -32,7 +49,8 @@ const draw = () => {
     reg = $('reg').value,
     mo = +$('mon').value,
     bud = +$('bud').value;
-  $('bl').textContent = '€' + bud;
+  $('bl').textContent = eur(bud);
+  showFilterState();
   filt = R.filter(
     t =>
       t.p.some(p => p.s !== 'been') &&
@@ -53,10 +71,8 @@ const draw = () => {
       (!$('une').checked || t.p.some(p => p.u))
   );
   $('cnt').textContent = filt.length
-    ? `${filt.length} trip${filt.length > 1 ? 's' : ''} fit${filt.length > 1 ? '' : 's'}, cheapest first`
-    : $('tn').checked
-      ? 'No trip fits. Star more places, or loosen the filters.'
-      : 'No trip fits. Loosen the filters or raise the budget.';
+    ? `${filt.length} idea${filt.length > 1 ? 's' : ''}, cheapest first`
+    : 'No trip matches. Clear the filters or raise the budget.';
   $('rnd').disabled = !filt.length;
   const srt = [...filt].sort((a, b) => (b.i === hit) - (a.i === hit) || a.lo - b.lo || a.k - b.k),
     n = all ? srt.length : mixed(srt);
@@ -64,11 +80,11 @@ const draw = () => {
   $('trips').innerHTML = li
     .map(
       t =>
-        `<article class="t${t.i === hit ? ' hit' : ''}"><h3>${esc(t.n)}</h3><div class="m"><b>${money(t)}</b><span>${nights(t)}</span><span>Best ${t.mt}</span></div><p class="w">${esc(t.w)}</p><div class="pl">${t.p.map(pill).join('')}</div></article>`
+        `<article class="t${t.i === hit ? ' hit' : ''}"><h3>${esc(t.n)}</h3><div class="m"><b>${money(t)}</b><span>${nights(t)}</span><span>Best time: ${t.mt}</span></div><p class="w">${esc(t.w)}</p><div class="pl">${t.p.map(pill).join('')}</div></article>`
     )
     .join('');
   $('more').hidden = all || li.length === srt.length;
-  $('more').textContent = `Show all ${srt.length} trips`;
+  $('more').textContent = `Show all ${srt.length} ideas`;
   const g = {};
   b.forEach(p => (g[p.c] ??= []).push(p));
   $('been').innerHTML = Object.entries(g)
@@ -105,7 +121,7 @@ const listAll = () => {
     const n = a.filter(p => p.s === 'been').length;
     return (
       (HEAD[r] && !q ? `<p class="gh">${HEAD[r]}</p>` : '') +
-      `<details data-r="${r}"${q || open.has(r) ? ' open' : ''}><summary><b>${r}</b><span>${n} of ${a.length} seen</span><span class="meter"><i style="width:${(n / a.length) * 100}%"></i></span></summary><div class="cs">${Object.entries(
+      `<details data-r="${r}"${q || open.has(r) ? ' open' : ''}><summary><b>${r}</b><span>${n} of ${a.length} visited</span><span class="meter"><i style="width:${(n / a.length) * 100}%"></i></span></summary><div class="cs">${Object.entries(
         g
       )
         .sort((x, y) => (CN[x[0]] || '').localeCompare(CN[y[0]] || ''))
@@ -116,7 +132,8 @@ const listAll = () => {
         .join('')}</div></details>`
     );
   }).join('');
-  if (!any) $('regs').textContent = 'Nothing on the list matches. Try a country name.';
+  if (!any)
+    $('regs').textContent = 'Nothing matches. Try a country name, or add the place yourself.';
 };
 $('regs').addEventListener('click', e => {
   const s = e.target.closest('summary');
@@ -126,16 +143,18 @@ $('regs').addEventListener('click', e => {
   }
 });
 $('q').addEventListener('input', listAll);
-// Before "Show all": a spread across lengths, not nine day trips
+// Before "Show all": a spread across lengths, not only day trips
 const mixed = l => {
-  if (l.length <= 9) return l;
+  const limit = innerWidth < 700 ? 6 : 9;
+  if (l.length <= limit) return l;
   const out = [],
     q = [0, 1, 4, 7].map(k =>
       l.filter(t =>
         k === 0 ? !t.k : k === 1 ? t.k > 0 && t.k < 4 : k === 4 ? t.k > 3 && t.k < 7 : t.k > 6
       )
     );
-  while (out.length < 9) for (const a of q) if (a.length && out.length < 9) out.push(a.shift());
+  while (out.length < limit)
+    for (const a of q) if (a.length && out.length < limit) out.push(a.shift());
   return out.sort((a, b) => (b.i === hit) - (a.i === hit) || a.lo - b.lo);
 };
 F.forEach(i =>
@@ -180,6 +199,10 @@ $('rnd').onclick = () => {
       size()[1] / (Math.max(...ys) - Math.min(...ys) + 20)
     );
   fly((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, k);
+};
+$('add-place').onclick = () => {
+  returnTo = scrollY;
+  startAdding();
 };
 const tap = e => {
   const b = e.target.closest('[data-id]');

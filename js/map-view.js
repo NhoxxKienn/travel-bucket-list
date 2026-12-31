@@ -65,8 +65,16 @@ const place = () => {
     tx.style.display = ok ? '' : 'none';
   });
 };
+let startScale = 1;
 const zoom = d3
   .zoom()
+  // At the starting zoom one finger scrolls the page, two fingers move the map
+  .filter(
+    e =>
+      !(e.ctrlKey && e.type !== 'wheel') &&
+      !e.button &&
+      (e.type !== 'touchstart' || e.touches.length > 1 || T.k > startScale * 1.3)
+  )
   .scaleExtent([0.3, 60])
   .translateExtent([
     [0, 0],
@@ -74,6 +82,7 @@ const zoom = d3
   ])
   .on('zoom', e => {
     T = e.transform;
+    $('map').classList.toggle('zoomed', T.k > startScale * 1.3);
     place();
   });
 svg.call(zoom).on('dblclick.zoom', null);
@@ -92,32 +101,31 @@ const box = (la1, lo1, la2, lo2, ms) => {
     [w, h] = size();
   fly((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.min(w / (b[0] - a[0]), h / (b[1] - a[1])), ms);
 };
-$('views').innerHTML =
-  '<button class="add" id="addb">Add a place</button>' +
-  Object.keys(VIEWS)
-    .map(v => `<button data-v="${v}">${v}</button>`)
-    .join('') +
-  '<button data-z="1.8" aria-label="Zoom in">+</button><button data-z=".55" aria-label="Zoom out">−</button>';
+$('views').innerHTML = Object.keys(VIEWS)
+  .map(v => `<button data-v="${v}">${v}</button>`)
+  .join('');
 $('views').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.id === 'addb') {
-    adding(!aim);
-    $('wrap').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
-    return;
-  }
-  if (b.dataset.v) {
-    pick(null);
-    box(...VIEWS[b.dataset.v]);
-  } else
-    svg
-      .transition()
-      .duration(calm ? 0 : 250)
-      .call(zoom.scaleBy, +b.dataset.z);
+  pick(null);
+  box(...VIEWS[b.dataset.v]);
+};
+$('zoom').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  svg
+    .transition()
+    .duration(calm ? 0 : 250)
+    .call(zoom.scaleBy, +b.dataset.z);
+};
+const startAdding = () => {
+  adding(true);
+  $('wrap').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
 };
 const start = () => {
   const [w, h] = size(),
     k = Math.max(w / 1000, h / H);
+  startScale = k;
   fly(w < 700 ? 545 : 500, H * 0.46, k, 0);
 };
 svg.on('click', e => {
@@ -175,6 +183,8 @@ const gal = p => {
       : esc(t);
   return `<div class="gal"><div tabindex="0" aria-label="Photos of ${esc(p.n)}">${l.map(([s, c, t, a, li, lu, f]) => `<figure><div class="im" role="img" aria-label="${esc(t)}" style="background-image:url(p/${+s}.webp);background-position:${((c % 4) / 3) * 100}% ${((c >> 2) / 2) * 100}%"></div><figcaption>${esc(t)}. Photo: ${lk('https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(f), a)}, ${lk(lu, li)}, cropped</figcaption></figure>`).join('')}</div>${l.length > 1 ? '<button class="pv" data-g="-1" aria-label="Previous photo">‹</button><button class="nx" data-g="1" aria-label="Next photo">›</button>' : ''}</div>`;
 };
+// Where the reader was when a place in a list was tapped, so they can go back
+let returnTo = null;
 const card = () => {
   const c = $('card');
   $('map').classList.toggle('aim', aim);
@@ -182,7 +192,7 @@ const card = () => {
   if (c.hidden) return;
   if (aim) {
     if (draft) {
-      c.innerHTML = `<button class="x" data-a="x" aria-label="Close">×</button><h3>${draft.tap ? 'New place' : esc(draft.n)}</h3><p>${esc(CN[draft.c] || '')}</p>${draft.tap ? '<label for="dn">Name</label><input id="dn" maxlength="50">' : ''}<div class="act"><button class="main" data-a="add-want">Want to go</button><button data-a="add-been">Been there</button></div>`;
+      c.innerHTML = `<button class="x" data-a="x" aria-label="Close">×</button><h3>${draft.tap ? 'New place' : esc(draft.n)}</h3><p>${esc(CN[draft.c] || '')}</p>${draft.tap ? '<label for="dn">Name</label><input id="dn" maxlength="50">' : ''}<div class="act"><button class="main" data-a="add-want">Want to go</button><button data-a="add-been">Visited</button></div>`;
     } else if (!$('cq')) {
       c.innerHTML =
         '<button class="x" data-a="x" aria-label="Close">×</button><h3>Add a place</h3><label for="cq">Search for a town or city</label><input id="cq" type="search" autocomplete="off"><div id="sug"></div><p>Or tap its spot on the map.</p>';
@@ -192,7 +202,7 @@ const card = () => {
   }
   const p = sel,
     t = p.t;
-  c.innerHTML = `<button class="x" data-a="x" aria-label="Close">×</button><h3>${esc(p.n)}</h3><p>${esc(CN[p.c] || '')}${p.u ? ', UNESCO site' : ''}${t ? `<br>${esc(t.n)}: ${nights(t).toLowerCase()}, ${money(t)}` : ''}</p>${p.own ? '' : gal(p)}${HL[p.n] && !p.own ? `<ul>${HL[p.n].map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<a href="https://commons.wikimedia.org/w/index.php?title=Special:MediaSearch&type=image&search=${encodeURIComponent(p.n + ' ' + (CN[p.c] || ''))}" target="_blank" rel="noopener">More photos online</a><div class="act">${p.s === 'been' ? '<button data-a="want">Not been yet</button>' : '<button class="main" data-a="been">I’ve been here</button>'}${p.f ? '<button data-a="unstar">Take out of top 10</button>' : p.s === 'want' ? '<button data-a="star">Add to top 10</button>' : ''}${p.own ? '<button data-a="del">Remove</button>' : ''}</div>`;
+  c.innerHTML = `<button class="x" data-a="x" aria-label="Close">×</button><h3>${esc(p.n)}</h3><p>${esc(CN[p.c] || '')}${p.u ? ', UNESCO site' : ''}${t ? `<br>${esc(t.n)}: ${nights(t).toLowerCase()}, ${money(t)}` : ''}</p>${p.own ? '' : gal(p)}${HL[p.n] && !p.own ? `<ul>${HL[p.n].map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${returnTo === null ? '' : '<button class="back" data-a="back">← Back to the list</button>'}<a href="https://commons.wikimedia.org/w/index.php?title=Special:MediaSearch&type=image&search=${encodeURIComponent(p.n + ' ' + (CN[p.c] || ''))}" target="_blank" rel="noopener">More photos online</a><div class="act">${p.s === 'been' ? '<button data-a="want">Mark as not visited</button>' : '<button class="main" data-a="been">Mark as visited</button>'}${p.f ? '<button data-a="unstar">Take out of top 10</button>' : p.s === 'want' ? '<button data-a="star">Add to top 10</button>' : ''}${p.own ? '<button data-a="del">Remove</button>' : ''}</div>`;
 };
 const load = async () => {
   if (cities) return;
@@ -247,11 +257,14 @@ const pick = (p, go) => {
   aim = false;
   draft = null;
   sel = p;
+  if (!go) returnTo = null;
+  else if (returnTo === null) returnTo = scrollY;
   card();
   place();
   if (p && go) {
     fly(p.x, p.y, Math.max(T.k, size()[0] / 110), 700);
     $('wrap').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    $('card').focus({ preventScroll: true });
   }
 };
 $('card').addEventListener('input', e => {
@@ -281,6 +294,10 @@ $('card').onclick = e => {
       const [x, y] = xy(f[2], f[3]);
       fly(x, y, Math.max(T.k, size()[0] / 110), 700);
     }
+  } else if (a === 'back') {
+    const top = returnTo;
+    pick(null);
+    scrollTo({ top, behavior: calm ? 'auto' : 'smooth' });
   } else if (a === 'x') {
     aim = false;
     pick(null);
@@ -289,5 +306,9 @@ $('card').onclick = e => {
   else if (a === 'del') drop(sel);
   else if (a?.startsWith('add-')) create(a.slice(4));
   else if (a)
-    change(sel, { s: a }, a === 'been' ? `${sel.n} ticked off` : `${sel.n} is back on the list`);
+    change(
+      sel,
+      { s: a },
+      a === 'been' ? `${sel.n} marked as visited` : `${sel.n} is back on the list`
+    );
 };
