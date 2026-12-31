@@ -201,12 +201,14 @@ $('rnd').onclick = () => {
   fly((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, k);
 };
 $('add-place').onclick = () => {
-  returnTo = scrollY;
+  remember($('add-place'));
   startAdding();
 };
 const tap = e => {
   const b = e.target.closest('[data-id]');
-  if (b) pick(by[b.dataset.id], true);
+  if (!b) return;
+  remember(b);
+  pick(by[b.dataset.id], true);
 };
 $('trips').onclick = tap;
 $('been').onclick = tap;

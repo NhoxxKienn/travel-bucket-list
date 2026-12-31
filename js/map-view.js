@@ -185,6 +185,32 @@ const gal = p => {
 };
 // Where the reader was when a place in a list was tapped, so they can go back
 let returnTo = null;
+// Lists are redrawn, so remember how to find the control again, not the element
+const remember = control => {
+  const { id, dataset } = control;
+  const selector = id
+    ? `#${id}`
+    : dataset.t
+      ? `[data-t="${CSS.escape(dataset.t)}"]`
+      : `[data-id="${CSS.escape(dataset.id)}"]`;
+  const section = control.closest('section');
+  const index = [...section.querySelectorAll(selector)].indexOf(control);
+  returnTo = { top: scrollY, section, selector, index };
+};
+const goBack = () => {
+  const { top, section, selector, index } = returnTo;
+  pick(null);
+  const matches = section.querySelectorAll(selector);
+  const target = matches[index] || matches[0];
+  target?.focus({ preventScroll: true });
+  if (!target || document.activeElement !== target) {
+    // The control is gone or folded away; an emptied top 10 is hidden altogether
+    const fallback = section.hidden ? $('find') : section;
+    fallback.tabIndex = -1;
+    fallback.focus({ preventScroll: true });
+  }
+  scrollTo({ top, behavior: calm ? 'auto' : 'smooth' });
+};
 const card = () => {
   const c = $('card');
   $('map').classList.toggle('aim', aim);
@@ -258,7 +284,6 @@ const pick = (p, go) => {
   draft = null;
   sel = p;
   if (!go) returnTo = null;
-  else if (returnTo === null) returnTo = scrollY;
   card();
   place();
   if (p && go) {
@@ -294,11 +319,8 @@ $('card').onclick = e => {
       const [x, y] = xy(f[2], f[3]);
       fly(x, y, Math.max(T.k, size()[0] / 110), 700);
     }
-  } else if (a === 'back') {
-    const top = returnTo;
-    pick(null);
-    scrollTo({ top, behavior: calm ? 'auto' : 'smooth' });
-  } else if (a === 'x') {
+  } else if (a === 'back') goBack();
+  else if (a === 'x') {
     aim = false;
     pick(null);
   } else if (a === 'star') star(sel);
