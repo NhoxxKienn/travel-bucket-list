@@ -253,12 +253,20 @@ const suggest = () => {
     $('sug').textContent = 'Loading towns…';
     return;
   }
-  const own = P.filter(p => fold(p.n).includes(q)).slice(0, 3);
+  const own = P.filter(
+    p => fold(p.n).includes(q) || (p.id === 'koln-de' && 'koln'.includes(q))
+  ).slice(0, 3);
+  const catalogueMatch = city => (city[1] === 'DE' && city[4] === 'koln' ? by['koln-de'] : null);
   found = [
     ...own,
     ...cities
-      .filter(c => c[4].startsWith(q) && !own.some(p => p.c === c[1] && fold(p.n) === c[4]))
+      .filter(
+        c =>
+          c[4].startsWith(q) &&
+          !own.some(p => p === catalogueMatch(c) || (p.c === c[1] && fold(p.n) === c[4]))
+      )
       .slice(0, 8)
+      .map(c => catalogueMatch(c) || c)
   ];
   $('sug').innerHTML =
     found

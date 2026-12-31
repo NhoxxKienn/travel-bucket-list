@@ -19,10 +19,12 @@ const xy = (a, o) => [((o + 180) / 360) * 1000, (Ml(80) - Ml(a)) * KK];
 const P = [],
   by = {};
 const add = (l, s, t) => {
-  const [n, c, g, u] = l.split('|'),
+  const [name, c, g, u] = l.split('|'),
     [a, o] = g.split(',').map(Number),
     [x, y] = xy(a, o),
-    p = { id: slug(n) + '-' + c.toLowerCase(), n, c, x, y, u: !!u, base: s, s, t, f: 0 };
+    id = slug(name) + '-' + c.toLowerCase(),
+    n = id === 'koln-de' ? 'Cologne' : name,
+    p = { id, n, c, x, y, u: !!u, base: s, s, t, f: 0 };
   P.push(p);
   by[p.id] = p;
   return p;
